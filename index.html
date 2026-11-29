@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How a neural network learns: will this invoice be paid late?</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">A neural network you can watch learn</div>
+  <h1>Will this invoice be paid late?</h1>
+  <p>Think about how you know which buyer will pay you late. Nobody gave
+     you a rulebook. You've dealt with enough people over the years that
+     you get a feeling: the lad you haven't seen in months, who was slow
+     paying the last few times, is a risk. The regular who's in every few
+     weeks and always pays is not.</p>
+  <p>This is a small computer “brain” that learns that same feeling. We
+     gave it 32 old invoices and told it which ones were paid late. It
+     studies them and works out the pattern for itself. Then we test it on
+     8 invoices it has never seen, to check that it really learned and
+     didn't just memorise. At the smallest level, this is also how ChatGPT
+     works. More on that at <a href="#chatgptCard">the bottom of the page</a>.
+     <span class="badge">made-up example data</span></p>
+  <p class="start-intro"><b>Start here: five things to try</b></p>
+  <ol class="start-path" aria-label="Start here: five things to try">
+    <li><span class="mk">1</span><span><a href="#chips">Look before you train.</a> Click the quick buttons. The answers are
+        nonsense, because it hasn't learned anything yet.</span></li>
+    <li><span class="mk">2</span><span><a href="#btnTrain">Press Train and watch.</a> The lines change, the error line falls and
+        the score climbs. It's learning.</span></li>
+    <li><span class="mk">3</span><span><a href="#chips">Click the quick buttons again.</a> Now the answers make sense.</span></li>
+    <li><span class="mk">4</span><span><a href="#chips">Compare the two big invoices.</a> Same size, opposite answers. It
+        learned that a big invoice is only a worry if the customer has a
+        history of paying late.</span></li>
+    <li><span class="mk">5</span><span><a href="#pastRow">Play with the sliders.</a> Push “past late payments” up slowly and
+        watch the risk rise. That's the brain using what it learned.</span></li>
+  </ol>
+</header>
+
+<main class="layout">
+  <!-- LEFT COLUMN: the diagram and the training controls -->
+  <div class="col col-left">
+    <section class="card diagram-card" id="diagramCard">
+      <div class="hide-when-pinned">
+        <h2>The network</h2>
+        <div class="guide">
+          <p>Left: the facts it knows. Middle: its gut checks. Right: its answer.</p>
+          <details class="more"><summary>What am I looking at?</summary>
+            <ul>
+              <li>The three grey circles on the left are the facts it knows about an
+                invoice: how big it is, how long since the customer last ordered,
+                and how many times they paid late before.</li>
+              <li>The four purple circles in the middle are its gut checks. Each one
+                looks at the three facts and forms its own opinion. Nobody tells
+                them what to look for. They work it out themselves.</li>
+              <li>The circle on the right is its final answer: the chance this
+                invoice will be paid late.</li>
+              <li>The lines show how much each fact counts towards each gut check. A
+                thick line counts a lot, a thin line hardly at all. <b class="pos">Blue</b> means
+                “more of this pushes the answer up”. <b class="neg">Orange</b> means “more of this
+                pushes it down”.</li>
+            </ul>
+          </details>
+        </div>
+        <p class="sub">The numbers in the circles show what each
+           neuron makes of the invoice in “Try your own invoice”.</p>
+      </div>
+      <svg class="net" id="net" viewBox="-30 0 670 390" role="img" aria-label="Diagram of the neural network"></svg>
+      <div class="legend">
+        <span><i style="background:var(--pos)"></i>Positive weight (more of this → more of that)</span>
+        <span><i style="background:var(--neg)"></i>Negative weight (more of this → less of that)</span>
+        <span><i class="thin"></i><i class="thick"></i>Thicker line = stronger weight</span>
+      </div>
+    </section>
+
+    <section class="card" id="controlsCard">
+      <h2>Training</h2>
+      <div class="guide guide-train">
+        <p>Before you press Train, the brain knows nothing. All its lines are
+          random, like a young lad at his first mart, so its answers are
+          guesses.</p>
+        <details class="more"><summary>What am I looking at?</summary>
+          <p>When you press Train, it goes through all 32 old invoices, again and
+            again. Each time it checks where it was wrong and adjusts its lines a
+            little: thicker here, thinner there. After a few thousand rounds it
+            has learned the pattern. You'll see the lines change, the error chart
+            drop and the score climb.</p>
+        </details>
+      </div>
+      <div class="buttons">
+        <button class="primary" id="btnTrain"><span class="mk mk-corner" aria-hidden="true">2</span>▶ Train</button>
+        <button id="btnPause" disabled>❚❚ Pause</button>
+        <button id="btnStep">One step</button>
+        <button id="btnReset">↺ Reset</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statRound">0</b><span>training rounds</span></div>
+        <div class="stat"><b id="statError">–</b><span>average error</span></div>
+        <div class="stat"><b id="statCorrect">–</b><small class="random-tag">(random guessing)</small><span>training invoices right</span></div>
+        <div class="stat unseen-stat"><b id="statTest">–</b><small class="random-tag">(random guessing)</small><span>unseen invoices right</span><em>The real test: invoices it never studied.</em></div>
+      </div>
+      <p class="note" id="note"></p>
+      <details class="more guide"><summary>What am I looking at?</summary>
+        <p>It gets 3 of the 32 old invoices wrong on purpose. Those were odd
+          customers who broke the pattern, like a reliable regular who paid
+          late once. It didn't twist its thinking to fit them, which is what an
+          experienced person would do too. One bad payment doesn't make a bad
+          customer.</p>
+      </details>
+      <p class="hint">Even random guessing gets about half right, which is why a score on its own isn't impressive. Watch how far it climbs.</p>
+      <div class="slider-row" id="lrRow">
+        <label for="lr">Learning rate <span id="lrVal">3.0</span></label>
+        <input type="range" id="lr" min="0" max="100" value="64">
+        <small>How big each nudge is. Small = slow and steady. Big = fast, but can overshoot.</small>
+      </div>
+    </section>
+  </div>
+
+  <!-- RIGHT COLUMN: try an invoice, error chart, explainer -->
+  <div class="col col-right">
+    <section class="card try pred-card" id="predCard">
+      <h2>The network's prediction</h2>
+      <div class="guide">
+        <p>The big percentage is the brain's answer for the invoice set on the
+          sliders.</p>
+        <details class="more"><summary>What am I looking at?</summary>
+          <p>90% means “very likely late”. 10% means “very likely on
+            time”. Around 50% means “I'm not sure”, and that's an honest answer,
+            because some customers are hard to call.</p>
+        </details>
+      </div>
+      <div class="verdict" aria-live="polite">
+        <div class="pct" id="pct">50%</div>
+        <p><b id="verdictWord">Toss-up</b>chance this invoice is paid late</p>
+      </div>
+      <div class="meter"><i id="meterPin" style="left:50%"></i></div>
+      <div class="meter-labels"><span>On time</span><span>Late</span></div>
+      <p class="warn" id="untrained">The network hasn't learned anything yet, so this is a random guess. Press <b>Train</b>.</p>
+    </section>
+
+    <section class="card try sliders-card" id="tryCard">
+      <h2>Try your own invoice</h2>
+      <div class="guide">
+        <p>These let you make up your own invoice. Change the size, the days
+          since their last order, or how often they paid late before, and the
+          brain gives its answer straight away.</p>
+        <details class="more"><summary>What am I looking at?</summary>
+          <p>The quick buttons underneath load some typical customers.</p>
+        </details>
+      </div>
+      <p class="mini-readout" aria-hidden="true">Network says: <b id="miniPct">50%</b> chance of late payment</p>
+      <div class="slider-row">
+        <label for="inSize">Invoice size <span id="inSizeVal"></span></label>
+        <input type="range" id="inSize" min="0" max="20000" step="250" value="15000">
+      </div>
+      <div class="slider-row">
+        <label for="inDays">Days since customer's last order <span id="inDaysVal"></span></label>
+        <input type="range" id="inDays" min="0" max="180" step="1" value="120">
+      </div>
+      <div class="slider-row" id="pastRow">
+        <label for="inPast"><span class="lbl-mk"><span class="mk" aria-hidden="true">5</span>Past late payments</span> <span id="inPastVal"></span></label>
+        <input type="range" id="inPast" min="0" max="5" step="1" value="3">
+      </div>
+      <p class="chips-label" id="chips"><span class="mk" aria-hidden="true">1</span><span class="mk" aria-hidden="true">3</span><span class="mk" aria-hidden="true">4</span>Quick buttons</p>
+      <div class="chips">
+        <button data-preset="2000,10,0">Small order, reliable regular</button>
+        <button data-preset="18000,150,4">Big invoice, lapsed slow payer</button>
+        <button data-preset="18000,15,0">Big invoice, reliable regular</button>
+        <button data-preset="3000,160,1">Small, but long gap</button>
+      </div>
+    </section>
+
+    <section class="card" id="chartCard">
+      <h2>Error over time</h2>
+      <p class="sub">The average error across the 32 training invoices after each training round. Lower is better, and 0 would be perfect.</p>
+      <div class="chart-wrap"><canvas id="chart"></canvas></div>
+    </section>
+
+    <section class="card" id="explainCard">
+      <h2>How it works, step by step</h2>
+      <p class="sub">Each step lights up the matching part of the diagram. The boxed numbers are live from the real network.</p>
+      <div class="steps-nav" id="stepsNav"></div>
+      <div class="step" id="stepBody"></div>
+      <div class="step-foot">
+        <button id="prevStep">← Back</button>
+        <button class="primary" id="nextStep">Next →</button>
+      </div>
+      <p class="to-chatgpt">To see how this connects to ChatGPT, read the <a href="#chatgptCard">last section below</a>.</p>
+    </section>
+  </div>
+</main>
+
+<div class="wide">
+  <section class="card">
+    <details id="dataDetails">
+      <summary>The 40 made-up invoices: 32 for training, 8 kept back for testing</summary>
+      <p class="sub" style="margin-top:10px">Invented example data, not from any real business. Each invoice has three facts and what really happened.
+        Before the network sees them, each fact is rescaled to between 0 and 1 (for example, €10,000 out of a €20,000 maximum becomes 0.5)
+        so that no fact looks more important just because its numbers are bigger.</p>
+      <p class="term"><b>The pattern hidden in the data</b> (the network is never told this; it has to discover it):
+        customers with a history of late payments tend to pay late again, <i>especially</i> on big invoices.
+        A long gap since their last order adds risk. Small invoices from regular, reliable customers are paid on time.
+        There's a little randomness mixed in, and four invoices (#2, #5, #12 and #35) break the pattern, as real customers sometimes do.</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead><tr><th>#</th><th>Used for</th><th>Invoice size</th><th>Days since last order</th><th>Past late payments</th><th>What happened</th><th>Network's guess</th></tr></thead>
+          <tbody id="dataBody"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details id="codeDetails">
+      <summary>Look at the actual code (the whole brain is about 80 lines)</summary>
+      <p class="sub" style="margin-top:10px">These are the network's functions exactly as they're running on this page, with no libraries and nothing hidden. The green lines are plain-English notes. You can read the full file, <a href="https://github.com/Declan444/simple-neural-network/blob/main/network.js" target="_blank" rel="noopener">network.js on GitHub</a>, and a matching Python version, <a href="https://github.com/Declan444/simple-neural-network/blob/main/network.py" target="_blank" rel="noopener">network.py on GitHub</a>.</p>
+      <pre class="code" id="codeView"></pre>
+    </details>
+  </section>
+
+  <section class="card chatgpt" id="chatgptCard">
+    <h2>What has this got to do with ChatGPT?</h2>
+    <p><b>Everything, at the smallest level.</b></p>
+    <p>Think of it like a cell. A cow is made of billions of cells. Looking
+      at one cell under a microscope won't show you the whole cow, but it
+      shows you what the cow is made of and how the basic machinery works.</p>
+    <p>This page is the cell. ChatGPT and other AI chatbots are built from
+      the same parts: circles that weigh up facts, lines that get stronger
+      or weaker, and the same way of learning, by checking where it was
+      wrong and adjusting a little each time.</p>
+    <p>The difference is size. This brain has 21 adjustable settings: the 16 lines you can
+      see, plus 5 hidden built-in leans. The big
+      AI models have billions, and they learned from more text than any
+      person could read in a thousand lifetimes.</p>
+    <p>And the job is the same. This brain looks at an invoice and predicts
+      “late or not?” ChatGPT looks at a sentence and predicts “what's the
+      next word?” It does that again and again, one word at a time, and
+      that's how it writes a whole answer.</p>
+    <p>So when someone tells you AI is magic, it isn't. It's this, made
+      very, very big.</p>
+  </section>
+</div>
+
+<footer>Built from scratch in plain JavaScript. All data is invented for illustration.</footer>
+
+<!-- Plain scripts (not modules) so the page opens by double-clicking, with no server. Order matters: -->
+<script src="network.js"></script> <!-- the neural network itself -->
+<script src="data.js"></script>    <!-- the 40 made-up invoices -->
+<script src="app.js"></script>     <!-- the diagram, chart, buttons and explainer -->
+</body>
+</html>
